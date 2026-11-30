@@ -1,0 +1,105 @@
+/* Slave board (motor controller v2, STM32F446VET6, reference U2) pin table.
+ *
+ *   PIN(id, port, pin, mode, alternate function, initial level, "KiCad net name")
+ *
+ * One line per MCU pin. tools/check_pins.py reads this file and compares every line
+ * with the pads of U2 in endoscope_kicad_files_v2.kicad_pcb, so keep the format.
+ * Initial levels are safety-critical: ENABLE high (driver off), STEP low, UART lines
+ * released high, RS-485 driver-enable low. They are written before the pin becomes an
+ * output (see gpio_table_apply).
+ */
+
+/* ---- stepper drivers: socket A1..A10 -> motor connector M1..M10 ---- */
+PIN(M1_EN,    E,  0, PM_OUT_PP, 0, PI_HIGH, "M1_EN")
+PIN(M1_STEP,  E,  1, PM_OUT_PP, 0, PI_LOW,  "M1_STEP")
+PIN(M1_DIR,   E,  2, PM_OUT_PP, 0, PI_LOW,  "M1_DIR")
+PIN(M2_EN,    E, 14, PM_OUT_PP, 0, PI_HIGH, "M2_EN")
+PIN(M2_STEP,  E,  4, PM_OUT_PP, 0, PI_LOW,  "M2_STEP")
+PIN(M2_DIR,   E,  5, PM_OUT_PP, 0, PI_LOW,  "M2_DIR")
+PIN(M3_EN,    E,  6, PM_OUT_PP, 0, PI_HIGH, "M3_EN")
+PIN(M3_STEP,  E,  7, PM_OUT_PP, 0, PI_LOW,  "M3_STEP")
+PIN(M3_DIR,   D, 15, PM_OUT_PP, 0, PI_LOW,  "M3_DIR")
+PIN(M4_EN,    C,  8, PM_OUT_PP, 0, PI_HIGH, "M4_EN")
+PIN(M4_STEP,  E, 10, PM_OUT_PP, 0, PI_LOW,  "M4_STEP")
+PIN(M4_DIR,   C,  5, PM_OUT_PP, 0, PI_LOW,  "M4_DIR")
+PIN(M5_EN,    D,  0, PM_OUT_PP, 0, PI_HIGH, "M5_EN")
+PIN(M5_STEP,  D,  1, PM_OUT_PP, 0, PI_LOW,  "M5_STEP")
+PIN(M5_DIR,   D,  2, PM_OUT_PP, 0, PI_LOW,  "M5_DIR")
+PIN(M6_EN,    D,  3, PM_OUT_PP, 0, PI_HIGH, "M6_EN")
+PIN(M6_STEP,  D,  4, PM_OUT_PP, 0, PI_LOW,  "M6_STEP")
+PIN(M6_DIR,   C,  3, PM_OUT_PP, 0, PI_LOW,  "M6_DIR")
+PIN(M7_EN,    C,  4, PM_OUT_PP, 0, PI_HIGH, "M7_EN")
+PIN(M7_STEP,  A,  2, PM_OUT_PP, 0, PI_LOW,  "M7_STEP")
+PIN(M7_DIR,   A,  3, PM_OUT_PP, 0, PI_LOW,  "M7_DIR")
+PIN(M8_EN,    A,  4, PM_OUT_PP, 0, PI_HIGH, "M8_EN")
+PIN(M8_STEP,  A,  5, PM_OUT_PP, 0, PI_LOW,  "M8_STEP")
+PIN(M8_DIR,   A,  6, PM_OUT_PP, 0, PI_LOW,  "M8_DIR")
+PIN(M9_EN,    A,  7, PM_OUT_PP, 0, PI_HIGH, "M9_EN")
+PIN(M9_STEP,  A, 11, PM_OUT_PP, 0, PI_LOW,  "M9_STEP")
+PIN(M9_DIR,   A, 12, PM_OUT_PP, 0, PI_LOW,  "M9_DIR")
+PIN(M10_EN,   B, 10, PM_OUT_PP, 0, PI_HIGH, "M10_EN")
+PIN(M10_STEP, B, 12, PM_OUT_PP, 0, PI_LOW,  "M10_STEP")
+PIN(M10_DIR,  A, 15, PM_OUT_PP, 0, PI_LOW,  "M10_DIR")
+
+/* ---- TMC2209 single-wire UART buses (open drain, 1 k pull-ups on the board) ---- */
+PIN(TMC_BUS1, C,  2, PM_OUT_OD, 0, PI_HIGH, "PDN_UART1")
+PIN(TMC_BUS2, C,  1, PM_OUT_OD, 0, PI_HIGH, "PDN_UART2")
+PIN(TMC_BUS3, C,  0, PM_OUT_OD, 0, PI_HIGH, "PDN_UART3")
+
+/* ---- RS-485 to the master (USART3) ---- */
+PIN(RS485_TX, D,  8, PM_AF,     7, PI_NA,   "RS485_TX")
+PIN(RS485_RX, D,  9, PM_AF,     7, PI_NA,   "RS485_RX")
+PIN(RS485_DE, D, 10, PM_OUT_PP, 0, PI_LOW,  "RS485 DE/RE")
+
+/* ---- console: USART2 -> CH340G -> USB-B ---- */
+PIN(CON_TX,   D,  5, PM_AF,     7, PI_NA,   "UART2_TX")
+PIN(CON_RX,   D,  6, PM_AF,     7, PI_NA,   "UART2_RX")
+
+/* ---- quadrature encoders (5 V, through CD4050 buffers) ---- */
+PIN(ENC1_B,   D, 12, PM_AF,     2, PI_NA,   "ENC1_B_3.3")   /* TIM4_CH1: A and B are swapped on this port */
+PIN(ENC1_A,   D, 13, PM_AF,     2, PI_NA,   "ENC1_A_3.3")   /* TIM4_CH2 */
+PIN(ENC2_A,   E,  9, PM_AF,     1, PI_NA,   "ENC2_A_3.3")   /* TIM1_CH1 */
+PIN(ENC2_B,   E, 11, PM_AF,     1, PI_NA,   "ENC2_B_3.3")   /* TIM1_CH2 */
+PIN(ENC3_A,   C,  6, PM_AF,     3, PI_NA,   "ENC3_A_3.3")   /* TIM8_CH1 */
+PIN(ENC3_B,   C,  7, PM_AF,     3, PI_NA,   "ENC3_B_3.3")   /* TIM8_CH2 */
+PIN(ENC4_A,   A,  0, PM_AF,     2, PI_NA,   "ENC4_A_3.3")   /* TIM5_CH1 */
+PIN(ENC4_B,   A,  1, PM_AF,     2, PI_NA,   "ENC4_B_3.3")   /* TIM5_CH2 */
+PIN(ENC1_Z,   C, 12, PM_IN,     0, PI_NA,   "ENC1_Z_3.3")
+PIN(ENC2_Z,   C, 13, PM_IN,     0, PI_NA,   "ENC2_Z_3.3")
+PIN(ENC3_Z,   C, 14, PM_IN,     0, PI_NA,   "ENC3_Z_3.3")
+PIN(ENC4_Z,   C, 15, PM_IN,     0, PI_NA,   "ENC4_Z_3.3")
+
+/* ---- optical sensor ports J18..J21 (10 k pull-ups on the board) ---- */
+PIN(OPTO1,    C, 10, PM_IN,     0, PI_NA,   "OCTO_ESTOP1")
+PIN(OPTO2,    C, 11, PM_IN,     0, PI_NA,   "OCTO_ESTOP2")
+PIN(OPTO3,    E,  3, PM_IN,     0, PI_NA,   "OCTO_ESTOP3")
+PIN(OPTO4,    E,  8, PM_IN,     0, PI_NA,   "OCTO_ESTOP4")
+
+/* ---- button connectors (10 k pull-up + 100 nF, pressed = low) ---- */
+PIN(BUTTON1,  B,  0, PM_IN,     0, PI_NA,   "BUTTON1")      /* connector SW4: M3 endstop */
+PIN(BUTTON2,  B,  1, PM_IN,     0, PI_NA,   "BUTTON2")      /* connector SW5: start-homing button */
+PIN(BUTTON3,  B,  2, PM_IN,     0, PI_NA,   "BUTTON3")      /* connector SW6 */
+PIN(BUTTON4,  B,  6, PM_IN,     0, PI_NA,   "BUTTON4")      /* connector SW7 */
+PIN(BUTTON5,  B,  4, PM_IN,     0, PI_NA,   "BUTTON5")      /* connector SW2 */
+PIN(BUTTON6,  B,  5, PM_IN,     0, PI_NA,   "BUTTON6")      /* connector SW3 */
+
+/* ---- RJ45 (J5) LEDs: polarity is contradictory in the design files; low = on assumed ---- */
+PIN(LED1,     E, 15, PM_OUT_PP, 0, PI_HIGH, "RS485_LED1")
+PIN(LED2,     B,  7, PM_OUT_PP, 0, PI_HIGH, "RS485_LED2")
+
+/* ---- expansion headers: not used by this firmware, left in their reset state ---- */
+PIN(I2C3_SCL, A,  8, PM_UNUSED, 0, PI_NA,   "I2C3 SCL")
+PIN(I2C3_SDA, C,  9, PM_UNUSED, 0, PI_NA,   "I2C3 SDA")
+PIN(I2C1_SCL, B,  8, PM_UNUSED, 0, PI_NA,   "I2C1 SCL")
+PIN(I2C1_SDA, B,  9, PM_UNUSED, 0, PI_NA,   "I2C1 SDA")
+PIN(SPI2_SCK, B, 13, PM_UNUSED, 0, PI_NA,   "SPI2 SCK")
+PIN(SPI2_MISO,B, 14, PM_UNUSED, 0, PI_NA,   "SPI2 MISO")
+PIN(SPI2_MOSI,B, 15, PM_UNUSED, 0, PI_NA,   "SPI2 MOSI")
+PIN(SPI2_CS,  D,  7, PM_UNUSED, 0, PI_NA,   "SPI2 CS")
+PIN(UART1_TX, A,  9, PM_UNUSED, 0, PI_NA,   "UART1_TX")
+PIN(UART1_RX, A, 10, PM_UNUSED, 0, PI_NA,   "UART1_RX")
+
+/* ---- SWD: never reconfigured ---- */
+PIN(SWDIO,    A, 13, PM_UNUSED, 0, PI_NA,   "SYS_JTMS-SWDIO")
+PIN(SWCLK,    A, 14, PM_UNUSED, 0, PI_NA,   "SYS_JTCK-SWCLK")
+PIN(SWO,      B,  3, PM_UNUSED, 0, PI_NA,   "SYS_JTDO-SWO")

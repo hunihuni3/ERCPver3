@@ -1,0 +1,82 @@
+{
+    // Editor tasks for the two firmwares.
+    //   Ctrl+Shift+B          build the board of the file you have open
+    //                         (a file under slave/ -> slave, under master/ -> master,
+    //                          any other file -> both)
+    //   Terminal > Run Task   everything else (upload, tests, pin check)
+    // The tasks only call the scripts in tools/, so the terminal commands do the same.
+    "version": "2.0.0",
+    "presentation": { "reveal": "always", "panel": "shared", "clear": true },
+    "problemMatcher": {
+        "base": "$gcc",
+        "fileLocation": ["autoDetect", "${workspaceFolder}"]
+    },
+    "tasks": [
+        {
+            "label": "빌드: 열려 있는 파일의 보드",
+            "detail": "slave/ 아래 파일이면 슬레이브, master/ 아래 파일이면 마스터, 그 외에는 둘 다 빌드",
+            "type": "shell",
+            "command": "powershell",
+            "args": ["-NoProfile", "-File", "${workspaceFolder}/tools/build.ps1", "-FromFile", "${relativeFile}"],
+            "group": { "kind": "build", "isDefault": true }
+        },
+        {
+            "label": "업로드: 열려 있는 파일의 보드",
+            "detail": "먼저 빌드한 뒤, 열려 있는 파일이 속한 보드에 올림. ST-LINK가 그 보드에 연결돼 있어야 함",
+            "type": "shell",
+            "command": "powershell",
+            "args": ["-NoProfile", "-File", "${workspaceFolder}/tools/flash.ps1", "-FromFile", "${relativeFile}"],
+            "dependsOn": "빌드: 열려 있는 파일의 보드",
+            "problemMatcher": []
+        },
+        {
+            "label": "슬레이브(초록) 빌드",
+            "type": "shell",
+            "command": "powershell",
+            "args": ["-NoProfile", "-File", "${workspaceFolder}/tools/build.ps1", "slave-release"],
+            "group": "build"
+        },
+        {
+            "label": "마스터(빨강) 빌드",
+            "type": "shell",
+            "command": "powershell",
+            "args": ["-NoProfile", "-File", "${workspaceFolder}/tools/build.ps1", "master-release"],
+            "group": "build"
+        },
+        {
+            "label": "슬레이브(초록) 업로드",
+            "detail": "ST-LINK를 초록 보드에 연결",
+            "type": "shell",
+            "command": "powershell",
+            "args": ["-NoProfile", "-File", "${workspaceFolder}/tools/flash.ps1", "slave"],
+            "dependsOn": "슬레이브(초록) 빌드",
+            "problemMatcher": []
+        },
+        {
+            "label": "마스터(빨강) 업로드",
+            "detail": "ST-LINK를 빨간 보드에 연결",
+            "type": "shell",
+            "command": "powershell",
+            "args": ["-NoProfile", "-File", "${workspaceFolder}/tools/flash.ps1", "master"],
+            "dependsOn": "마스터(빨강) 빌드",
+            "problemMatcher": []
+        },
+        {
+            "label": "PC 시험 (WSL)",
+            "detail": "펌웨어 로직을 시뮬레이션 기계에서 실행",
+            "type": "shell",
+            "command": "powershell",
+            "args": ["-NoProfile", "-File", "${workspaceFolder}/tools/test.ps1"],
+            "group": "test",
+            "problemMatcher": []
+        },
+        {
+            "label": "핀 표를 보드 파일과 대조",
+            "type": "shell",
+            "command": "python",
+            "args": ["${workspaceFolder}/tools/check_pins.py"],
+            "group": "test",
+            "problemMatcher": []
+        }
+    ]
+}

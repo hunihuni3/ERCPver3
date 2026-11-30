@@ -1,0 +1,142 @@
+/* Master board (control box v1, STM32F446ZET6, reference U1) pin table.
+ *
+ *   PIN(id, port, pin, mode, alternate function, initial level, "KiCad net name")
+ *
+ * One line per MCU pin. tools/check_pins.py compares every line with the pads of U1 in
+ * endoscope_control_box_v1.kicad_pcb, so keep the format.
+ */
+
+/* ---- RS-485 to the slave (USART1). The master is the only driver on its pair, so DE
+ *      is switched on once and stays on; it starts low so nothing is driven during boot. ---- */
+PIN(RS485_TX, A,  9, PM_AF,     7, PI_NA,  "DI")
+PIN(RS485_RX, A, 10, PM_AF,     7, PI_NA,  "RO")
+PIN(RS485_DE, G, 12, PM_OUT_PP, 0, PI_LOW, "DE")
+
+/* ---- debug console: UART5 on the spare header J10 (pin 13 = TX, pin 12 = RX, pin 17 = GND) ---- */
+PIN(DBG_TX,   E,  8, PM_AF,     8, PI_NA,  "PE8")
+PIN(DBG_RX,   E,  7, PM_AF,     8, PI_NA,  "PE7")
+
+/* ---- controller encoders on the JST connectors (5 V, through CD4050 buffers) ---- */
+PIN(ENC6_A,   B,  8, PM_AF,     1, PI_NA,  "ENC6_A_3.3")    /* J11: knob 1, TIM2_CH1 */
+PIN(ENC6_B,   B,  9, PM_AF,     1, PI_NA,  "ENC6_B_3.3")    /* TIM2_CH2 */
+PIN(ENC7_A,   F,  0, PM_IN,     0, PI_NA,  "ENC7_A_3.3")    /* J18: knob 2, decoded in software */
+PIN(ENC7_B,   F,  1, PM_IN,     0, PI_NA,  "ENC7_B_3.3")
+PIN(ENC8_A,   F,  2, PM_IN,     0, PI_NA,  "ENC8_A_3.3")    /* J19: elevator lever */
+PIN(ENC8_B,   F,  3, PM_IN,     0, PI_NA,  "ENC8_B_3.3")
+PIN(ENC9_A,   F,  4, PM_IN,     0, PI_NA,  "ENC9_A_3.3")    /* J20: catheter / guidewire input */
+PIN(ENC9_B,   F,  5, PM_IN,     0, PI_NA,  "ENC9_B_3.3")
+PIN(ENC6_Z,   F, 11, PM_IN,     0, PI_NA,  "ENC6_Z_3.3")
+PIN(ENC7_Z,   F, 12, PM_IN,     0, PI_NA,  "ENC7_Z_3.3")
+PIN(ENC8_Z,   F, 13, PM_IN,     0, PI_NA,  "ENC8_Z_3.3")
+PIN(ENC9_Z,   F, 14, PM_IN,     0, PI_NA,  "ENC9_Z_3.3")
+
+/* ---- button connectors SW2..SW13 (10 k pull-up + 100 nF, pressed = low) ---- */
+PIN(BUTTON1,  G,  0, PM_IN,     0, PI_NA,  "BUTTON1")       /* SW2: mode */
+PIN(BUTTON2,  G,  1, PM_IN,     0, PI_NA,  "BUTTON2")       /* SW3: gain */
+PIN(BUTTON3,  G,  2, PM_IN,     0, PI_NA,  "BUTTON3")       /* SW4: left pedal */
+PIN(BUTTON4,  G,  3, PM_IN,     0, PI_NA,  "BUTTON4")       /* SW5: right pedal */
+PIN(BUTTON5,  G,  4, PM_IN,     0, PI_NA,  "BUTTON5")
+PIN(BUTTON6,  G,  5, PM_IN,     0, PI_NA,  "BUTTON6")
+PIN(BUTTON7,  G,  6, PM_IN,     0, PI_NA,  "BUTTON7")
+PIN(BUTTON8,  G,  7, PM_IN,     0, PI_NA,  "BUTTON8")
+PIN(BUTTON9,  G,  8, PM_IN,     0, PI_NA,  "BUTTON9")
+PIN(BUTTON10, G,  9, PM_IN,     0, PI_NA,  "BUTTON10")
+PIN(BUTTON11, G, 10, PM_IN,     0, PI_NA,  "BUTTON11")
+PIN(BUTTON12, G, 11, PM_IN,     0, PI_NA,  "BUTTON12")
+
+/* ---- analog inputs (ADC1 channels 2,3,4,5,8,9,10..15) ---- */
+PIN(ADC1,     A,  2, PM_ANALOG, 0, PI_NA,  "ADC1")          /* J5: ratio potentiometer */
+PIN(ADC2,     A,  3, PM_ANALOG, 0, PI_NA,  "ADC2")
+PIN(ADC3,     A,  4, PM_ANALOG, 0, PI_NA,  "ADC3")
+PIN(ADC4,     A,  5, PM_ANALOG, 0, PI_NA,  "ADC4")
+PIN(ADC5,     B,  0, PM_ANALOG, 0, PI_NA,  "ADC5")
+PIN(ADC6,     B,  1, PM_ANALOG, 0, PI_NA,  "ADC6")
+PIN(ADC7,     C,  0, PM_ANALOG, 0, PI_NA,  "ADC7")
+PIN(ADC8,     C,  1, PM_ANALOG, 0, PI_NA,  "ADC8")
+PIN(ADC9,     C,  2, PM_ANALOG, 0, PI_NA,  "ADC9")
+PIN(ADC10,    C,  3, PM_ANALOG, 0, PI_NA,  "ADC10")
+PIN(ADC11,    C,  4, PM_ANALOG, 0, PI_NA,  "ADC11")
+PIN(ADC12,    C,  5, PM_ANALOG, 0, PI_NA,  "ADC12")
+
+/* ---- sink outputs through the TPL7407 drivers (high = on). The driver chips U2/U3 are
+ *      not fitted yet, and their COM pin is on 3.3 V: treat these outputs as best effort. ---- */
+PIN(OUT1,     D,  0, PM_OUT_PP, 0, PI_LOW, "Net-(U1-PD0)")
+PIN(OUT2,     D,  1, PM_OUT_PP, 0, PI_LOW, "Net-(U1-PD1)")
+PIN(OUT3,     D,  2, PM_OUT_PP, 0, PI_LOW, "Net-(U1-PD2)")
+PIN(OUT4,     D,  3, PM_OUT_PP, 0, PI_LOW, "Net-(U1-PD3)")
+PIN(OUT5,     D,  4, PM_OUT_PP, 0, PI_LOW, "Net-(U1-PD4)")
+PIN(OUT6,     D,  5, PM_OUT_PP, 0, PI_LOW, "Net-(U1-PD5)")
+PIN(OUT7,     D,  6, PM_OUT_PP, 0, PI_LOW, "Net-(U1-PD6)")
+PIN(OUT8,     D,  7, PM_OUT_PP, 0, PI_LOW, "Net-(U1-PD7)")
+PIN(OUT9,     D,  8, PM_OUT_PP, 0, PI_LOW, "Net-(U1-PD8)")
+PIN(OUT10,    D,  9, PM_OUT_PP, 0, PI_LOW, "Net-(U1-PD9)")
+PIN(OUT11,    D, 10, PM_OUT_PP, 0, PI_LOW, "Net-(U1-PD10)")
+PIN(OUT12,    D, 11, PM_OUT_PP, 0, PI_LOW, "Net-(U1-PD11)")
+PIN(RJ45_LED1,D, 14, PM_OUT_PP, 0, PI_LOW, "Net-(U1-PD14)")
+PIN(RJ45_LED2,D, 15, PM_OUT_PP, 0, PI_LOW, "Net-(U1-PD15)")
+
+/* ---- encoder inputs of the two DE-15 sockets: the sockets are not fitted, the buffer
+ *      inputs float, so these pins are never used ---- */
+PIN(ENC1_A,   A,  0, PM_UNUSED, 0, PI_NA,  "ENC1_A_3.3")
+PIN(ENC1_B,   A,  1, PM_UNUSED, 0, PI_NA,  "ENC1_B_3.3")
+PIN(ENC2_A,   C,  6, PM_UNUSED, 0, PI_NA,  "ENC2_A_3.3")
+PIN(ENC2_B,   C,  7, PM_UNUSED, 0, PI_NA,  "ENC2_B_3.3")
+PIN(ENC3_A,   A,  6, PM_UNUSED, 0, PI_NA,  "ENC3_A_3.3")
+PIN(ENC3_B,   A,  7, PM_UNUSED, 0, PI_NA,  "ENC3_B_3.3")
+PIN(ENC4_A,   E,  9, PM_UNUSED, 0, PI_NA,  "ENC4_A_3.3")
+PIN(ENC4_B,   E, 11, PM_UNUSED, 0, PI_NA,  "ENC4_B_3.3")
+PIN(ENC5_A,   D, 12, PM_UNUSED, 0, PI_NA,  "ENC5_A_3.3")
+PIN(ENC5_B,   D, 13, PM_UNUSED, 0, PI_NA,  "ENC5_B_3.3")
+PIN(ENC1_Z,   F,  6, PM_UNUSED, 0, PI_NA,  "ENC1_Z_3.3")
+PIN(ENC2_Z,   F,  7, PM_UNUSED, 0, PI_NA,  "ENC2_Z_3.3")
+PIN(ENC3_Z,   F,  8, PM_UNUSED, 0, PI_NA,  "ENC3_Z_3.3")
+PIN(ENC4_Z,   F,  9, PM_UNUSED, 0, PI_NA,  "ENC4_Z_3.3")
+PIN(ENC5_Z,   F, 10, PM_UNUSED, 0, PI_NA,  "ENC5_Z_3.3")
+
+/* ---- expansion headers: not used by this firmware ---- */
+PIN(I2C1_SCL, B,  6, PM_UNUSED, 0, PI_NA,  "I2C1_SCL")
+PIN(I2C1_SDA, B,  7, PM_UNUSED, 0, PI_NA,  "I2C1_SDA")
+PIN(I2C2_SCL, B, 10, PM_UNUSED, 0, PI_NA,  "I2C2_SCL")
+PIN(I2C2_SDA, B, 11, PM_UNUSED, 0, PI_NA,  "I2C2_SDA")
+PIN(SPI2_CS,  B, 12, PM_UNUSED, 0, PI_NA,  "SPI2_CS")
+PIN(SPI2_SCK, B, 13, PM_UNUSED, 0, PI_NA,  "SPI2_SCK")
+PIN(SPI2_MISO,B, 14, PM_UNUSED, 0, PI_NA,  "SPI2_MISO")
+PIN(SPI2_MOSI,B, 15, PM_UNUSED, 0, PI_NA,  "SPI2_MOSI")
+PIN(SPI3_CS,  A, 15, PM_UNUSED, 0, PI_NA,  "SPI3_CS")
+PIN(SPI3_SCK, C, 10, PM_UNUSED, 0, PI_NA,  "SPI3_SCK")
+PIN(SPI3_MISO,C, 11, PM_UNUSED, 0, PI_NA,  "SPI3_MISO")
+PIN(SPI3_MOSI,C, 12, PM_UNUSED, 0, PI_NA,  "SPI3_MOSI")
+
+/* ---- spare GPIO header J10: not used by this firmware (PE7/PE8 on the same header are the console) ---- */
+PIN(SPARE_PA8,  A,  8, PM_UNUSED, 0, PI_NA,  "PA8")
+PIN(SPARE_PA11, A, 11, PM_UNUSED, 0, PI_NA,  "PA11")
+PIN(SPARE_PA12, A, 12, PM_UNUSED, 0, PI_NA,  "PA12")
+PIN(SPARE_PB2,  B,  2, PM_UNUSED, 0, PI_NA,  "PB2")
+PIN(SPARE_PB4,  B,  4, PM_UNUSED, 0, PI_NA,  "PB4")
+PIN(SPARE_PB5,  B,  5, PM_UNUSED, 0, PI_NA,  "PB5")
+PIN(SPARE_PC8,  C,  8, PM_UNUSED, 0, PI_NA,  "PC8")
+PIN(SPARE_PC9,  C,  9, PM_UNUSED, 0, PI_NA,  "PC9")
+PIN(SPARE_PC13, C, 13, PM_UNUSED, 0, PI_NA,  "PC13")
+PIN(SPARE_PC14, C, 14, PM_UNUSED, 0, PI_NA,  "PC14")
+PIN(SPARE_PC15, C, 15, PM_UNUSED, 0, PI_NA,  "PC15")
+PIN(SPARE_PE0,  E,  0, PM_UNUSED, 0, PI_NA,  "PE0")
+PIN(SPARE_PE1,  E,  1, PM_UNUSED, 0, PI_NA,  "PE1")
+PIN(SPARE_PE2,  E,  2, PM_UNUSED, 0, PI_NA,  "PE2")
+PIN(SPARE_PE3,  E,  3, PM_UNUSED, 0, PI_NA,  "PE3")
+PIN(SPARE_PE4,  E,  4, PM_UNUSED, 0, PI_NA,  "PE4")
+PIN(SPARE_PE5,  E,  5, PM_UNUSED, 0, PI_NA,  "PE5")
+PIN(SPARE_PE6,  E,  6, PM_UNUSED, 0, PI_NA,  "PE6")
+PIN(SPARE_PE10, E, 10, PM_UNUSED, 0, PI_NA,  "PE10")
+PIN(SPARE_PE12, E, 12, PM_UNUSED, 0, PI_NA,  "PE12")
+PIN(SPARE_PE13, E, 13, PM_UNUSED, 0, PI_NA,  "PE13")
+PIN(SPARE_PE14, E, 14, PM_UNUSED, 0, PI_NA,  "PE14")
+PIN(SPARE_PE15, E, 15, PM_UNUSED, 0, PI_NA,  "PE15")
+PIN(SPARE_PF15, F, 15, PM_UNUSED, 0, PI_NA,  "PF15")
+PIN(SPARE_PG13, G, 13, PM_UNUSED, 0, PI_NA,  "PG13")
+PIN(SPARE_PG14, G, 14, PM_UNUSED, 0, PI_NA,  "PG14")
+PIN(SPARE_PG15, G, 15, PM_UNUSED, 0, PI_NA,  "PG15")
+
+/* ---- SWD: never reconfigured (this board has no NRST on the SWD header) ---- */
+PIN(SWDIO,    A, 13, PM_UNUSED, 0, PI_NA,  "SYS_JTMS-SWDIO")
+PIN(SWCLK,    A, 14, PM_UNUSED, 0, PI_NA,  "SYS_JTCK-SWCLK")
+PIN(SWO,      B,  3, PM_UNUSED, 0, PI_NA,  "SYS_JTDO-SWO")

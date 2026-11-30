@@ -1,0 +1,52 @@
+# ---- build output (everything is generated into build/) ----
+/build/
+*.su
+*.o
+*.obj
+*.d
+*.map
+*.lst
+compile_commands.json
+
+# ---- CMake files generated outside build/ by an IDE ----
+CMakeCache.txt
+CMakeFiles/
+CMakeUserPresets.json
+cmake_install.cmake
+
+# ---- STM32CubeIDE / Eclipse workspace leftovers at the repository root ----
+# (the old CubeIDE project and its tracked Debug/ folder live under legacy/)
+/.metadata/
+/Debug/
+/Release/
+/.settings/
+*.launch.bak
+
+# ---- editors ----
+.vscode/*
+!.vscode/tasks.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+*.orig
+*.rej
+
+# ---- Python (tools/) ----
+__pycache__/
+*.pyc
+
+# ---- operating system ----
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# ---- local tool settings, never shared ----
+.claude/settings.local.json
+
+# ---- hardware design files are not kept in this repository ----
+/export*/
+*.kicad_pcb
+*.kicad_sch

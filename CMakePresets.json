@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 22, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "toolchainFile": "${sourceDir}/cmake/arm-gcc.cmake",
+      "binaryDir": "${sourceDir}/build/${presetName}"
+    },
+    {
+      "name": "slave-release",
+      "inherits": "base",
+      "displayName": "Slave (green, motor controller) - release",
+      "cacheVariables": { "BOARD": "slave", "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "slave-debug",
+      "inherits": "base",
+      "displayName": "Slave (green, motor controller) - debug",
+      "cacheVariables": { "BOARD": "slave", "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "master-release",
+      "inherits": "base",
+      "displayName": "Master (red, control box) - release",
+      "cacheVariables": { "BOARD": "master", "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "master-debug",
+      "inherits": "base",
+      "displayName": "Master (red, control box) - debug",
+      "cacheVariables": { "BOARD": "master", "CMAKE_BUILD_TYPE": "Debug" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "slave-release", "configurePreset": "slave-release" },
+    { "name": "slave-debug", "configurePreset": "slave-debug" },
+    { "name": "master-release", "configurePreset": "master-release" },
+    { "name": "master-debug", "configurePreset": "master-debug" }
+  ]
+}
