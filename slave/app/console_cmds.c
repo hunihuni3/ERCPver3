@@ -22,8 +22,8 @@ static void cmd_help(void)
         "  enc               the four encoder ports J22..J25 (counts since start)\n"
         "  tmc               driver table found at boot\n"
         "  isr               timing of the two timer interrupts\n"
-        "  home              start homing (same as the button on SW5; only in WAIT_HOME)\n"
-        "  jog M<n> <steps> <steps/s>   move one motor (only in WAIT_HOME), e.g.  jog M1 64 400\n"
+        "  jog M<n> <steps> <steps/s>   move one motor (only in STANDBY, i.e. right after\n"
+        "                    programming), e.g.  jog M1 64 400\n"
         "                    the motor is powered only for this move; with a feedback encoder\n"
         "                    the counts it moved are printed (64 steps = about 164 counts)\n");
 }
@@ -59,7 +59,7 @@ static void cmd_status(void)
 
 static void cmd_in(void)
 {
-    con_printf("buttons (0 = pressed/closed): SW4(endstop)=%d SW5(home)=%d SW6=%d SW7=%d SW2=%d SW3=%d\n",
+    con_printf("buttons (0 = closed to ground; the M3 endstop reads 1 when pressed): SW4(endstop)=%d SW5=%d SW6=%d SW7=%d SW2=%d SW3=%d\n",
                hw_din(DIN_BUTTON1), hw_din(DIN_BUTTON2), hw_din(DIN_BUTTON3),
                hw_din(DIN_BUTTON4), hw_din(DIN_BUTTON5), hw_din(DIN_BUTTON6));
     con_printf("optical inputs (raw level; EE-SX954-W white wire: 0 = blocked): J18=%d J19=%d J20=%d J21=%d\n",
@@ -116,7 +116,7 @@ static void cmd_jog(char *args)
     if (supervisor_request_jog((uint8_t)(n - 1), (int32_t)steps, (uint32_t)sps))
         con_printf("JOG M%ld: %ld steps at %ld steps/s (driver on for this move only)\n", n, steps, sps);
     else
-        con_printf("jog refused: needs state WAIT_HOME, a READY driver (see 'tmc'), "
+        con_printf("jog refused: needs state STANDBY (right after programming), a READY driver (see 'tmc'), "
                    "|steps| <= %d and 1..%d steps/s\n", JOG_MAX_STEPS, JOG_MAX_SPS);
 }
 
@@ -130,10 +130,6 @@ static void run_line(char *line)
     else if (!strcmp(line, "enc")) cmd_enc();
     else if (!strcmp(line, "tmc")) tmc_print_table();
     else if (!strcmp(line, "isr")) cmd_isr();
-    else if (!strcmp(line, "home")) {
-        if (supervisor_state() == ST_WAIT_HOME) supervisor_request_home();
-        else con_puts("home refused: only possible in state WAIT_HOME\n");
-    }
     else if (!strncmp(line, "jog", 3)) cmd_jog(line + 3);
     else con_puts("unknown command, type 'help'\n");
 }

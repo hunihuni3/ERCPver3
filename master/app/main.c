@@ -34,7 +34,7 @@ static ProtoInput s_last_input;
 static const char *slave_state_name(uint8_t st)
 {
     static const char *const names[] = {
-        "BOOT", "STANDBY", "WAIT_HOME", "HOMING", "RUN", "LINK_HOLD", "FAULT", "JOG"
+        "BOOT", "STANDBY", "START", "HOMING", "RUN", "LINK_HOLD", "FAULT", "JOG"
     };
     return st < sizeof(names) / sizeof(names[0]) ? names[st] : "?";
 }

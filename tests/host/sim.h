@@ -45,7 +45,6 @@ typedef struct {
     uint32_t pulses_while_disabled;
     uint32_t dir_setup_violations;
     uint32_t step_tick_no;
-    int home_button;                    /* 1 = pressed */
 
     /* ---- master ---- */
     int master_on;
@@ -73,7 +72,6 @@ void sim_run_ms(uint32_t ms);
 bool sim_run_until(AppState st, uint32_t timeout_ms);
 uint32_t sim_count(uint8_t code);           /* how many events of this code so far */
 const SimEvent *sim_last(uint8_t code);
-void sim_press_home(void);                  /* release, press, release with proper timing */
 void sim_knob(int enc_slot, int32_t counts, uint32_t over_ms);  /* turn a master encoder */
 int32_t sim_fb_position(int i);             /* home_position(i) */
 

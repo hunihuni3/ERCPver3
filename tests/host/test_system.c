@@ -17,15 +17,28 @@ static int all_off(void)
     return 1;
 }
 
-/* Power on, press the homing button, wait until manual control starts. */
+/* Power on (homing starts by itself), wait until manual control starts. */
 static int boot_and_home(void)
 {
-    sim_start(ST_WAIT_HOME, FAULT_NONE);
-    sim_run_ms(200);
-    sim_press_home();
+    sim_start(ST_START, FAULT_NONE);
     sim_run_until(ST_HOMING, 500);
-    for (uint32_t t = 0; t < 120000 && supervisor_state() == ST_HOMING; t += 100)
+    /* Two stages: the feeder drivers come on only after M1..M3 have finished, and
+     * M1..M3 stand still from then on. */
+    int feeder_on = 0;
+    uint32_t p123 = 0;
+    for (uint32_t t = 0; t < 120000 && supervisor_state() == ST_HOMING; t += 100) {
         sim_run_ms(100);
+        uint32_t now123 = sim.pulses[AX_M1] + sim.pulses[AX_M2] + sim.pulses[AX_M3];
+        if (!sim.enabled[AX_M6] && !sim.enabled[AX_M7]) {
+            CHECK(!feeder_on, "feeder drivers went off again during homing");
+            CHECK(sim.pulses[AX_M6] == 0 && sim.pulses[AX_M7] == 0, "feeder stepped during the M1..M3 stage");
+        } else if (!feeder_on) {
+            feeder_on = 1;
+            p123 = now123;
+        } else if (supervisor_state() == ST_HOMING) {
+            CHECK(now123 == p123, "M1..M3 moved during the feeder stage (%u -> %u)", (unsigned)p123, (unsigned)now123);
+        }
+    }
     return supervisor_state() == ST_RUN || supervisor_state() == ST_LINK_HOLD;
 }
 
@@ -49,15 +62,6 @@ static void test_normal_run(void)
 {
     printf("-- normal run: homing, manual control, link loss --\n");
     sim_defaults();
-    sim_start(ST_WAIT_HOME, FAULT_NONE);
-
-    /* Nothing moves and no driver is on before the button. */
-    sim_run_ms(1000);
-    CHECK(supervisor_state() == ST_WAIT_HOME, "waits for the homing button");
-    CHECK(all_off(), "drivers off while waiting");
-    uint32_t pulses = 0;
-    for (int i = 0; i < N_AXES; i++) pulses += sim.pulses[i];
-    CHECK(pulses == 0, "no step pulse while waiting (%u)", pulses);
 
     CHECK(boot_and_home(), "homing did not finish: state %d", supervisor_state());
     printf("   homing took %u ms of machine time\n", (unsigned)motion_ms());
@@ -282,11 +286,6 @@ static void test_normal_run(void)
     for (int i = 0; i < 5; i++)
         CHECK(step_pos((uint8_t)i) == hold[i], "M%d moved when the master restarted", i + 1);
 
-    /* The homing button does nothing once running. */
-    sim_press_home();
-    sim_run_ms(200);
-    CHECK(supervisor_state() == ST_RUN, "homing button ignored outside WAIT_HOME");
-
     CHECK(sim.pulses_while_disabled == 0, "%u step pulses were sent to a disabled driver", sim.pulses_while_disabled);
     CHECK(sim.dir_setup_violations == 0, "%u steps came too soon after a DIR change", sim.dir_setup_violations);
 }
@@ -294,9 +293,7 @@ static void test_normal_run(void)
 /* ------------------------------------------------------------------ */
 static void expect_fault(const char *what, uint8_t code, int32_t detail, uint32_t timeout_ms)
 {
-    sim_start(ST_WAIT_HOME, FAULT_NONE);
-    sim_run_ms(200);
-    sim_press_home();
+    sim_start(ST_START, FAULT_NONE);
     for (uint32_t t = 0; t < timeout_ms && supervisor_state() != ST_FAULT; t += 50)
         sim_run_ms(50);
     int32_t d, ax;
@@ -309,7 +306,6 @@ static void expect_fault(const char *what, uint8_t code, int32_t detail, uint32_
     for (int i = 0; i < N_AXES; i++) before += sim.pulses[i];
     sim.master_on = 1;
     sim_knob(IN_ENC6, 2000, 200);
-    sim_press_home();
     sim_run_ms(500);
     for (int i = 0; i < N_AXES; i++) after += sim.pulses[i];
     CHECK(after == before && supervisor_state() == ST_FAULT, "%s: FAULT must stay latched and still", what);
@@ -360,9 +356,7 @@ static void test_faults(void)
     /* Feeder sensor unplugged: by request there is no travel limit, so homing never ends,
      * but STATUS shows it and M1..M5 are not released for manual control. */
     sim_defaults(); sim.feeder_sensor_dead[1] = 1;
-    sim_start(ST_WAIT_HOME, FAULT_NONE);
-    sim_run_ms(200);
-    sim_press_home();
+    sim_start(ST_START, FAULT_NONE);
     sim.master_on = 1;
     sim_run_ms(60000);
     CHECK(supervisor_state() == ST_HOMING, "feeder without sensor passes keeps homing (state %d)", supervisor_state());
@@ -375,14 +369,13 @@ static void test_faults(void)
 /* ------------------------------------------------------------------ */
 static void test_start_states(void)
 {
-    printf("-- start states and the homing button --\n");
+    printf("-- start states --\n");
     uint32_t total;
 
     /* Started by a watchdog reset: latched fault, nothing reacts. */
     sim_defaults();
     sim_start(ST_FAULT, FAULT_WATCHDOG_RESET);
     sim.master_on = 1;
-    sim_press_home();
     sim_run_ms(2000);
     total = 0;
     for (int i = 0; i < N_AXES; i++) total += sim.pulses[i];
@@ -392,29 +385,31 @@ static void test_start_states(void)
     /* Started by a software reset (just programmed): standby. */
     sim_defaults();
     sim_start(ST_STANDBY, FAULT_NONE);
-    sim_press_home();
-    supervisor_request_home();
+    sim.master_on = 1;
+    sim_knob(IN_ENC6, 2000, 200);
     sim_run_ms(2000);
     total = 0;
     for (int i = 0; i < N_AXES; i++) total += sim.pulses[i];
     CHECK(supervisor_state() == ST_STANDBY && all_off() && total == 0, "after programming nothing starts");
 
-    /* Button already held (or shorted) at power-on: must not start homing. */
+    /* Power-on or reset button: homing starts by itself, with no input at all. The
+     * drivers are switched on first and the first step waits for the settle pause. */
     sim_defaults();
-    sim.home_button = 1;
-    sim_start(ST_WAIT_HOME, FAULT_NONE);
-    sim_run_ms(3000);
-    CHECK(supervisor_state() == ST_WAIT_HOME && all_off(), "button held at power-on does not start homing");
-    sim.home_button = 0;
-    sim_run_ms(100);
-    sim.home_button = 1;
-    sim_run_ms(5);                          /* a 5 ms glitch is not a press */
-    sim.home_button = 0;
-    sim_run_ms(100);
-    CHECK(supervisor_state() == ST_WAIT_HOME, "short glitch on the button ignored");
-    sim.home_button = 1;
-    sim_run_ms(HOME_BUTTON_DEBOUNCE_MS + 5);
-    CHECK(supervisor_state() == ST_HOMING, "release then press starts homing");
+    sim_start(ST_START, FAULT_NONE);
+    sim_run_ms(1);
+    CHECK(supervisor_state() == ST_HOMING, "power-on starts homing without any input (state %d)", supervisor_state());
+    CHECK(sim.enabled[AX_M1] && sim.enabled[AX_M2] && sim.enabled[AX_M3], "M1..M3 switched on at the start");
+    CHECK(!sim.enabled[AX_M6] && !sim.enabled[AX_M7], "feeder drivers stay off during the first homing stage");
+    CHECK(!sim.enabled[AX_M4] && !sim.enabled[AX_M5], "M4/M5 stay off until homing has succeeded");
+    sim_run_ms(HOME_ENABLE_SETTLE_MS - 10);
+    total = 0;
+    for (int i = 0; i < N_AXES; i++) total += sim.pulses[i];
+    CHECK(total == 0, "no step during the %u ms pause after switching the drivers on (%u)", (unsigned)HOME_ENABLE_SETTLE_MS, total);
+    sim_run_ms(500);
+    total = 0;
+    for (int i = 0; i < N_AXES; i++) total += sim.pulses[i];
+    CHECK(total > 0, "homing motion under way");
+    CHECK(!supervisor_request_jog(AX_M1, 64, 400), "jog refused once started normally");
 
     /* Homing does not need the master, and garbage on the bus changes nothing. */
     sim_defaults();
@@ -424,13 +419,18 @@ static void test_start_states(void)
     CHECK(supervisor_state() == ST_LINK_HOLD && sim.status_count == 0, "corrupt frames never bring the link up");
     CHECK(link_rx_errors() > 100, "CRC errors counted (%u)", link_rx_errors());
 
-    /* Console jog: one motor powered for the move only. */
+    /* Console jog, only in STANDBY (just programmed): one motor powered for the move only. */
     sim_defaults();
-    sim_start(ST_WAIT_HOME, FAULT_NONE);
+    sim_start(ST_STANDBY, FAULT_NONE);
     sim_run_ms(100);
-    CHECK(supervisor_request_jog(AX_M1, 64, 400), "jog accepted in WAIT_HOME");
+    CHECK(supervisor_request_jog(AX_M1, 64, 400), "jog accepted in STANDBY");
     sim_run_ms(1000);
-    CHECK(sim.mech[AX_M1] == 64 && supervisor_state() == ST_WAIT_HOME && all_off(), "jog moved 64 steps and switched the driver off");
+    CHECK(sim.mech[AX_M1] == 64 && supervisor_state() == ST_STANDBY && all_off(), "jog moved 64 steps and switched the driver off");
+    total = 0;
+    for (int i = 0; i < N_AXES; i++) total += sim.pulses[i];
+    sim_run_ms(2000);
+    for (int i = 0; i < N_AXES; i++) total -= sim.pulses[i];
+    CHECK(total == 0 && supervisor_state() == ST_STANDBY && all_off(), "after the jog STANDBY stays still (no homing)");
     const SimEvent *e = sim_last(EV_JOG_DONE);
     CHECK(e && abs(e->c - 64 * mot[AX_M1].dir_sign * 64 / 25) <= 3, "jog reports the feedback counts: %ld", e ? (long)e->c : 0L);
     CHECK(!supervisor_request_jog(AX_M1, 999999, 400), "jog distance limited");

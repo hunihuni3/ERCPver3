@@ -72,8 +72,6 @@ enum {
 #define DIN_FEEDER_SENSOR_M6  DIN_OPTO1     /* feeder left rail  (prototype PB10 -> "M2") */
 #define DIN_FEEDER_SENSOR_M7  DIN_OPTO2     /* feeder right rail (prototype PB13 -> "M3") */
 #define DIN_M3_ENDSTOP        DIN_BUTTON1   /* elevator endstop switch on SW4 */
-#define DIN_HOME_BUTTON       DIN_BUTTON2   /* start-homing button on SW5, pressed = low */
-#define HOME_BUTTON_PRESSED_LEVEL 0
 
 /* Master encoder slot for feeding with an encoder (prototype ENC4 in feeder mode).
  * -1: none; the feeder is moved with the foot pedals only. */

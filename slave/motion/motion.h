@@ -49,13 +49,14 @@ extern ManualLimit m12_limit[2];
 /* ---- application state (also sent in STATUS) ---- */
 typedef enum {
     ST_BOOT = 0,
-    ST_STANDBY,        /* started by a software reset (just programmed): nothing moves */
-    ST_WAIT_HOME,      /* drivers configured, motors off, waiting for the homing button */
+    ST_STANDBY,        /* started by a software reset (just programmed): nothing moves
+                          except a console "jog" */
+    ST_START,          /* power-on or reset button: homing begins at the first control tick */
     ST_HOMING,
     ST_RUN,            /* manual control from the master's inputs */
     ST_LINK_HOLD,      /* RUN, but the master link is down: motion stopped, position held */
     ST_FAULT,          /* all drivers off until reset button or power cycle */
-    ST_JOG             /* console bring-up move */
+    ST_JOG             /* console bring-up move, from and back to STANDBY */
 } AppState;
 
 enum {
@@ -74,8 +75,7 @@ enum {
     EV_M3_ENDSTOP, EV_M3_BACKOFF_START, EV_M3_RELEASED, EV_M3_BACKOFF_DONE,
     EV_M3_BACKOFF_STALL, EV_M3_NO_ENDSTOP, EV_M3_MIN_ENDSTOP, EV_M3_POS, EV_M3_HOME_OK,
     EV_FEED_HOME_START, EV_FEED_PASS, EV_FEED_EXTRA_START, EV_FEED_EXTRA_DONE,
-    EV_FEED_HOME_DONE, EV_PEDAL, EV_CONTROL_START, EV_ENC4_MODE, EV_GAIN, EV_JOG_DONE,
-    EV_HOME_BUTTON
+    EV_FEED_HOME_DONE, EV_PEDAL, EV_CONTROL_START, EV_ENC4_MODE, EV_GAIN, EV_JOG_DONE
 };
 
 /* ---- link input as seen by the control code in one tick ---- */
@@ -149,7 +149,6 @@ void supervisor_init(AppState initial, uint8_t fault_code);
 void motion_tick(void);                         /* the whole motion logic, at CONTROL_TICK_HZ */
 AppState supervisor_state(void);
 uint8_t supervisor_fault(int32_t *detail, int32_t *axis);
-void supervisor_request_home(void);             /* console "home": same as the button */
 void supervisor_request_fault(uint8_t code, int32_t axis);
 bool supervisor_request_jog(uint8_t ax, int32_t steps, uint32_t sps);
 uint32_t supervisor_heartbeat(void);

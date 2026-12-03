@@ -75,8 +75,6 @@ int hw_din(uint8_t din)
                       sim.m3_switch_stuck < 0 ? 0 : (sim.mech[AX_M3] <= sim.m3_switch_at);
         return pressed ? M3_ENDSTOP_ACTIVE_LEVEL : !M3_ENDSTOP_ACTIVE_LEVEL;
     }
-    case DIN_HOME_BUTTON:
-        return sim.home_button ? HOME_BUTTON_PRESSED_LEVEL : !HOME_BUTTON_PRESSED_LEVEL;
     default:
         return 1;
     }
@@ -250,15 +248,6 @@ const SimEvent *sim_last(uint8_t code)
     for (uint32_t i = sim.ev_n; i > 0; i--)
         if (sim.ev[i - 1].code == code) return &sim.ev[i - 1];
     return 0;
-}
-
-void sim_press_home(void)
-{
-    sim.home_button = 0;
-    sim_run_ms(60);
-    sim.home_button = 1;
-    sim_run_ms(60);
-    sim.home_button = 0;
 }
 
 void sim_knob(int enc_slot, int32_t counts, uint32_t over_ms)

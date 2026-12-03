@@ -87,10 +87,11 @@
 #define M3_POSITION_REPORT_PERIOD_MS                1000u
 
 /* ===== M3 homing ========================================================= */
-/* Prototype: endstop on PB14, HIGH = active. New board: connector SW4 (BUTTON1, PB0)
- * switches to ground, so pressed = LOW. The contact type is not confirmed on the real
- * switch yet; M3 stays disabled in axis_config.c until it is. */
-#define M3_ENDSTOP_ACTIVE_LEVEL                       0
+/* Prototype: endstop on PB14, HIGH = active. New board: connector SW4 (BUTTON1, PB0,
+ * 10 k pull-up). Read on the real board on 2026-12-03: LOW with the switch not pressed,
+ * so the switch closes to ground at rest and opens when pressed: pressed = HIGH, the
+ * same level as the prototype. Not yet watched while pressed. */
+#define M3_ENDSTOP_ACTIVE_LEVEL                       1
 #define M3_HOME_SEEK_DIRECTION                       (-1)
 #define M3_HOME_SEEK_MAX_STEPS                    128000u
 #define M3_HOME_SEEK_RATE_SPS                        6000u
@@ -169,11 +170,8 @@
  * encoder fault instead of pushing 12000 steps against the stop. 0 = prototype behaviour. */
 #define HOME_DEAD_ENCODER_GUARD                        1
 
-/* Homing starts only when the button on slave connector SW5 is pressed (or the console
- * command "home" is given). The button must first be seen released, then pressed, each
- * for this long. */
-#define HOME_BUTTON_DEBOUNCE_MS                       20u
-/* Pause between enabling the drivers and the first homing step. */
+/* Homing starts by itself at power-on and after the reset button (prototype behaviour,
+ * decided 2026-12-03). Pause between enabling the drivers and the first homing step. */
 #define HOME_ENABLE_SETTLE_MS                        100u
 
 /* Link supervision. */

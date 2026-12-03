@@ -29,8 +29,8 @@ const char *app_state_name(AppState st)
 {
     switch (st) {
     case ST_BOOT:      return "BOOT";
-    case ST_STANDBY:   return "STANDBY (just programmed: press reset or cycle power to start)";
-    case ST_WAIT_HOME: return "WAIT_HOME (motors off: press the homing button on SW5 or type 'home')";
+    case ST_STANDBY:   return "STANDBY (just programmed: motors off, 'jog' possible; reset button or power cycle starts homing)";
+    case ST_START:     return "START (homing begins now)";
     case ST_HOMING:    return "HOMING";
     case ST_RUN:       return "RUN";
     case ST_LINK_HOLD: return "LINK_HOLD (master link down: stopped, holding position)";
@@ -78,7 +78,6 @@ static void print_event(const Event *e)
     case EV_LINK_DOWN: con_printf("LINK DOWN: no valid frame for %u ms; motion stopped, position held\n",
                                   (unsigned)LINK_TIMEOUT_MS); break;
     case EV_IMPLAUSIBLE: con_printf("MASTER ENC%ld: jump of %ld counts in one frame ignored\n", a, b); break;
-    case EV_HOME_BUTTON: con_printf("HOMING BUTTON PRESSED\n"); break;
     case EV_HOME_START:  con_printf("HOMING START\n"); break;
     case EV_M12_FIRST:   con_printf("M%ld HOME first stop after %ld steps\n", a + 1, b); break;
     case EV_M12_SECOND:  con_printf("M%ld HOME span=%ld counts, second search %ld steps\n", a + 1, b, c); break;

@@ -9,8 +9,9 @@
 # written to the master board or the other way round.
 # NOT YET TRIED ON HARDWARE: if the connection fails, use the STM32CubeProgrammer window and
 # open build\<preset>\<board>.hex there.
-# After programming, the slave firmware waits in STANDBY: press the reset button or cycle
-# the power to start normally (this is deliberate, see docs/BRINGUP.md).
+# After programming, the slave firmware waits in STANDBY with the motors off (this is
+# deliberate, see docs/BRINGUP.md). The reset button or a power cycle then starts it
+# normally, and HOMING BEGINS AT ONCE.
 param(
     [Parameter(Position = 0)][ValidateSet('slave', 'master', '')][string]$Board = '',
     [string]$FromFile,

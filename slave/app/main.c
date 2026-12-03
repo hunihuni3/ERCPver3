@@ -4,10 +4,11 @@
  *   1. pins: every driver ENABLE high, STEP low, driver UART lines released, RS-485 DE low
  *   2. clock 180 MHz from the 8 MHz crystal, console
  *   3. reset cause: watchdog/fault reset -> FAULT; software reset (just programmed) -> STANDBY
+ *      (both stay still); power-on or reset button -> START
  *   4. find and configure the TMC2209 drivers over their UART lines (ENABLE still high)
  *   5. start the step and motion interrupts, start the watchdog
- *   6. WAIT_HOME: motors off until the homing button on connector SW5 is pressed
- * Nothing moves before a person presses that button.
+ *   6. START: homing begins by itself at the first motion tick (prototype behaviour)
+ * After power-on or the reset button the motors move without any further action.
  */
 #include "bsp.h"
 #include "board.h"
@@ -39,7 +40,7 @@ int main(void)
     rs485_init();
     step_init();
 
-    AppState initial = ST_WAIT_HOME;
+    AppState initial = ST_START;
     uint8_t fault = FAULT_NONE;
     if (!clock_ok) {
         initial = ST_FAULT;

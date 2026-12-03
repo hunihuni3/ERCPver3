@@ -1,14 +1,19 @@
 /* Top-level state machine of the slave and the entry point of the motion logic.
  *
- *   BOOT -> (drivers configured by main) -> WAIT_HOME --button--> HOMING -> RUN <-> LINK_HOLD
+ *   BOOT -> (drivers configured by main) -> START -> HOMING -> RUN <-> LINK_HOLD
  *   any state -> FAULT   (all drivers off; leaves only by reset button or power cycle)
- *   STANDBY               (started by a software reset, i.e. right after programming)
+ *   STANDBY <-> JOG       (started by a software reset, i.e. right after programming:
+ *                          nothing moves except a console "jog" of one motor)
  *
  * Prototype sequence kept: M1/M2 and M3 home together; any homing failure disables all
  * drivers; M4/M5 are enabled only after homing succeeded; then manual control.
- * Decided for the new system (2026-12-01): homing starts only on the slave's button;
- * the feeder homes together with M1..M3 and manual control starts when all are done;
- * on link loss motion stops and position is held.
+ * Homing runs in two stages (decided 2026-12-03, to lower the peak supply current):
+ * first M1/M2/M3, then the feeder M6/M7. The feeder drivers are switched on only when
+ * their stage begins; M1..M3 then stand still at hold current.
+ * Homing starts by itself at power-on and after the reset button, as in the prototype
+ * (decided 2026-12-03; the start button of 2026-12-01 is gone).
+ * Decided for the new system (2026-12-01): manual control starts when M1..M3 and the
+ * feeder are all homed; on link loss motion stops and position is held.
  */
 #include "motion.h"
 #include "hw_if.h"
@@ -20,7 +25,6 @@ static int32_t s_fault_detail, s_fault_axis;
 static volatile uint32_t s_heartbeat;
 
 /* requests from thread context (console, driver monitor) */
-static volatile uint8_t s_req_home;
 static volatile uint8_t s_req_fault;
 static volatile int32_t s_req_fault_axis;
 static volatile uint8_t s_req_jog;
@@ -29,20 +33,13 @@ static volatile int32_t s_jog_steps;
 static volatile uint32_t s_jog_sps;
 
 /* homing */
-enum { HP_SETTLE = 0, HP_RUNNING, HP_ABORTING };
+enum { HP_SETTLE = 0, HP_RUNNING, HP_ABORTING, HP_FEEDER_SETTLE, HP_FEEDER };
 static uint8_t s_home_phase;
 static uint32_t s_home_start_ms;
+static uint32_t s_feeder_on_ms;
 static HomeStatus s_abort_status;
 static uint8_t s_m3_in_use;
 static uint8_t s_feeder_homed;
-
-/* start-homing button */
-static struct {
-    uint8_t stable;         /* debounced: 1 = pressed */
-    uint8_t candidate;
-    uint8_t armed;          /* seen released since entering WAIT_HOME */
-    uint32_t since_ms;
-} s_btn;
 
 /* jog */
 static struct {
@@ -87,39 +84,6 @@ static void enter_fault(uint8_t code, int32_t detail, int32_t axis)
     ev_post(EV_FAULT, code, detail, axis);
 }
 
-/* ---- start-homing button: must be seen released, then pressed, 20 ms each ---- */
-static void home_button_reset(void)
-{
-    s_btn.stable = 1;       /* assume pressed until a release has been observed */
-    s_btn.candidate = 1;
-    s_btn.armed = 0;
-    s_btn.since_ms = motion_ms();
-}
-
-static bool home_button_event(void)
-{
-    uint8_t raw = (uint8_t)(hw_din(DIN_HOME_BUTTON) == HOME_BUTTON_PRESSED_LEVEL);
-    uint32_t now = motion_ms();
-
-    if (raw != s_btn.candidate) {
-        s_btn.candidate = raw;
-        s_btn.since_ms = now;
-        return false;
-    }
-    if (raw == s_btn.stable || (uint32_t)(now - s_btn.since_ms) < HOME_BUTTON_DEBOUNCE_MS)
-        return false;
-    s_btn.stable = raw;
-    if (!raw) {
-        s_btn.armed = 1;
-        return false;
-    }
-    if (!s_btn.armed)
-        return false;
-    s_btn.armed = 0;
-    ev_post(EV_HOME_BUTTON, 0, 0, 0);
-    return true;
-}
-
 /* ---- homing ---- */
 static void homing_begin(void)
 {
@@ -134,8 +98,8 @@ static void homing_begin(void)
             return;
         }
     }
-    for (unsigned i = 0; i < sizeof(home_axes); i++) {
-        uint8_t ax = home_axes[i];
+    /* Stage 1 drivers only; the feeder drivers follow in feeder_stage_begin(). */
+    for (uint8_t ax = AX_M1; ax <= AX_M3; ax++) {
         if (!axis_cfg[ax].enabled)
             continue;
         hw_driver_enable(ax, true);
@@ -172,9 +136,22 @@ static void enter_run(const LinkIn *in)
     set_state(in->up ? ST_RUN : ST_LINK_HOLD);
 }
 
+/* Stage 2: M1..M3 are homed and standing still; now switch the feeder drivers on. */
+static void feeder_stage_begin(void)
+{
+    for (uint8_t ax = AX_M6; ax <= AX_M7; ax++) {
+        if (!axis_cfg[ax].enabled)
+            continue;
+        hw_driver_enable(ax, true);
+        motor_ready[ax] = 1;
+    }
+    s_feeder_on_ms = motion_ms();
+    s_home_phase = HP_FEEDER_SETTLE;
+}
+
 static void homing_tick(const LinkIn *in)
 {
-    HomeStatus s12, s3 = HOME_OK, sf;
+    HomeStatus s12, s3 = HOME_OK;
 
     switch (s_home_phase) {
     case HP_SETTLE:
@@ -188,7 +165,6 @@ static void homing_tick(const LinkIn *in)
                 return;
             }
         }
-        feeder_home_begin();
         s_home_phase = HP_RUNNING;
         return;
 
@@ -205,11 +181,22 @@ static void homing_tick(const LinkIn *in)
                 return;
             }
         }
-        sf = feeder_home_tick();
-        if (sf == HOME_OK)
+        if (s12 == HOME_OK && (!s_m3_in_use || m3_home_finished()))
+            feeder_stage_begin();
+        return;
+
+    case HP_FEEDER_SETTLE:
+        if ((uint32_t)(motion_ms() - s_feeder_on_ms) < HOME_ENABLE_SETTLE_MS)
+            return;
+        feeder_home_begin();
+        s_home_phase = HP_FEEDER;
+        return;
+
+    case HP_FEEDER:
+        if (feeder_home_tick() == HOME_OK) {
             s_feeder_homed = 1;
-        if (s12 == HOME_OK && sf == HOME_OK && (!s_m3_in_use || m3_home_finished()))
             enter_run(in);
+        }
         return;
 
     case HP_ABORTING:
@@ -222,7 +209,7 @@ static void homing_tick(const LinkIn *in)
     }
 }
 
-/* ---- bring-up jog (console) ---- */
+/* ---- bring-up jog (console, only in STANDBY) ---- */
 static void jog_begin(void)
 {
     uint8_t ax = s_jog_ax;
@@ -267,8 +254,7 @@ static void jog_tick(void)
             hw_driver_enable(ax, false);
             ev_post(EV_JOG_DONE, ax, s_jog.target - s_jog.start_pos, fb_delta);
         }
-        home_button_reset();
-        s_state = ST_WAIT_HOME;
+        s_state = ST_STANDBY;
         return;
     }
 }
@@ -326,12 +312,10 @@ void supervisor_init(AppState initial, uint8_t fault_code)
     s_fault_code = fault_code;
     s_fault_detail = 0;
     s_fault_axis = -1;
-    s_req_home = 0;
     s_req_fault = 0;
     s_req_jog = 0;
     s_m3_in_use = 0;
     s_feeder_homed = 0;
-    home_button_reset();
     s_state = initial;
 }
 
@@ -351,15 +335,14 @@ void motion_tick(void)
     }
 
     switch (s_state) {
-    case ST_WAIT_HOME:
+    case ST_START:                  /* power-on or reset button: home at once */
+        homing_begin();
+        break;
+
+    case ST_STANDBY:                /* just programmed: only a console jog moves anything */
         if (s_req_jog) {
             s_req_jog = 0;
             jog_begin();
-            break;
-        }
-        if (home_button_event() || s_req_home) {
-            s_req_home = 0;
-            homing_begin();
         }
         break;
 
@@ -388,15 +371,13 @@ void motion_tick(void)
         jog_tick();
         break;
 
-    default:                        /* BOOT, STANDBY, FAULT: nothing moves */
+    default:                        /* BOOT, FAULT: nothing moves */
         break;
     }
 
-    /* Requests are only valid in WAIT_HOME; never let one linger into another state. */
-    if (s_state != ST_WAIT_HOME) {
-        s_req_home = 0;
+    /* A jog request is only valid in STANDBY; never let one linger into another state. */
+    if (s_state != ST_STANDBY)
         s_req_jog = 0;
-    }
 
     uint8_t seq;
     if (link_reply_due(&seq))
@@ -415,11 +396,6 @@ uint8_t supervisor_fault(int32_t *detail, int32_t *axis)
     return s_fault_code;
 }
 
-void supervisor_request_home(void)
-{
-    s_req_home = 1;
-}
-
 void supervisor_request_fault(uint8_t code, int32_t axis)
 {
     s_req_fault_axis = axis;
@@ -428,7 +404,7 @@ void supervisor_request_fault(uint8_t code, int32_t axis)
 
 bool supervisor_request_jog(uint8_t ax, int32_t steps, uint32_t sps)
 {
-    if (s_state != ST_WAIT_HOME || ax >= N_AXES || !hw_driver_ready(ax) || s_req_jog)
+    if (s_state != ST_STANDBY || ax >= N_AXES || !hw_driver_ready(ax) || s_req_jog)
         return false;
     if (steps > JOG_MAX_STEPS || steps < -JOG_MAX_STEPS || sps == 0u || sps > JOG_MAX_SPS)
         return false;

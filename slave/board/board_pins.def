@@ -77,7 +77,7 @@ PIN(OPTO4,    E,  8, PM_IN,     0, PI_NA,   "OCTO_ESTOP4")
 
 /* ---- button connectors (10 k pull-up + 100 nF, pressed = low) ---- */
 PIN(BUTTON1,  B,  0, PM_IN,     0, PI_NA,   "BUTTON1")      /* connector SW4: M3 endstop */
-PIN(BUTTON2,  B,  1, PM_IN,     0, PI_NA,   "BUTTON2")      /* connector SW5: start-homing button */
+PIN(BUTTON2,  B,  1, PM_IN,     0, PI_NA,   "BUTTON2")      /* connector SW5: not used */
 PIN(BUTTON3,  B,  2, PM_IN,     0, PI_NA,   "BUTTON3")      /* connector SW6 */
 PIN(BUTTON4,  B,  6, PM_IN,     0, PI_NA,   "BUTTON4")      /* connector SW7 */
 PIN(BUTTON5,  B,  4, PM_IN,     0, PI_NA,   "BUTTON5")      /* connector SW2 */
